@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'eh1329706@gmail.com';
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['تلاوات مرئية', 'نفحات إيمانية', 'الصلاة على النبي ﷺ', 'مقاطع مضافة'];
+    }
+
+    function isValidSourceType(src) {
+      return src in ['mp4', 'youtube'];
+    }
+
+    function isValidThumbnailUrl(url) {
+      return url is string
+        && url.size() <= 1000
+        && (url == '' || url.matches('^(https?://|/src/assets/images/|/api/posters/file/).*'));
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+          'title', 'speaker', 'category', 'duration', 'description',
+          'videoUrl', 'sourceType', 'status', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'speaker', 'category', 'duration', 'description',
+          'videoUrl', 'sourceType', 'thumbnail', 'status', 'patternVariant',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+        && data.speaker is string && data.speaker.size() >= 2 && data.speaker.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 20
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1200
+        && data.videoUrl is string && data.videoUrl.size() >= 8 && data.videoUrl.size() <= 1000
+        && data.sourceType is string && isValidSourceType(data.sourceType)
+        && (!('thumbnail' in data) || isValidThumbnailUrl(data.thumbnail))
+        && data.status is string && data.status in ['published', 'hidden']
+        && (!('patternVariant' in data) || (data.patternVariant is number && data.patternVariant >= 1 && data.patternVariant <= 4))
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoSubmission(data) {
+      return data.keys().hasAll([
+          'title', 'speaker', 'category', 'duration', 'description',
+          'videoUrl', 'sourceType', 'status', 'submittedBy', 'submitterName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'speaker', 'category', 'duration', 'description',
+          'videoUrl', 'sourceType', 'thumbnail', 'status', 'submittedBy', 'submitterName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 180
+        && data.speaker is string && data.speaker.size() >= 2 && data.speaker.size() <= 120
+        && data.category is string && isValidCategory(data.category)
+        && data.duration is string && data.duration.size() >= 1 && data.duration.size() <= 20
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1200
+        && data.videoUrl is string && data.videoUrl.size() >= 8 && data.videoUrl.size() <= 1000
+        && data.sourceType is string && isValidSourceType(data.sourceType)
+        && (!('thumbnail' in data) || isValidThumbnailUrl(data.thumbnail))
+        && data.status is string && data.status in ['pending', 'approved', 'rejected']
+        && data.submittedBy is string && data.submittedBy.size() >= 1 && data.submittedBy.size() <= 128
+        && data.submitterName is string && data.submitterName.size() >= 1 && data.submitterName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoControl(data) {
+      return data.keys().hasAll(['status', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['status', 'thumbnail', 'updatedBy', 'updatedAt'])
+        && data.status is string && data.status in ['published', 'hidden', 'deleted']
+        && (!('thumbnail' in data) || isValidThumbnailUrl(data.thumbnail))
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoComment(data) {
+      return data.keys().hasAll([
+          'videoId', 'text', 'authorId', 'authorName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'videoId', 'text', 'authorId', 'authorName', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.videoId)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 800
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.status is string && data.status in ['visible', 'hidden']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Owner-published and approved Islamic videos
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideo(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'speaker', 'category', 'duration', 'description',
+          'videoUrl', 'sourceType', 'thumbnail', 'status', 'patternVariant', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    // Visitor-proposed videos awaiting owner review
+    match /video_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && (isAdmin() || (isVerifiedUser() && existing().submittedBy == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && existing().submittedBy == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(submissionId)
+        && isValidVideoSubmission(incoming())
+        && incoming().submittedBy == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(submissionId)
+        && isValidVideoSubmission(incoming())
+        && incoming().submittedBy == existing().submittedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (existing().status == 'pending' || isAdmin())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(submissionId) && (isAdmin() || (isVerifiedUser() && existing().submittedBy == request.auth.uid && existing().status == 'pending'));
+    }
+
+    // Owner show/hide/delete state and poster overrides for built-in curated videos
+    match /video_controls/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if existing().status in ['published', 'hidden', 'deleted'];
+      allow create: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideoControl(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(videoId)
+        && isValidVideoControl(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'thumbnail', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    // Verified visitor comments on videos with owner moderation
+    match /video_comments/{commentId} {
+      allow get: if isValidId(commentId) && (existing().status == 'visible' || isAdmin() || (isVerifiedUser() && existing().authorId == request.auth.uid));
+      allow list: if isAdmin() || existing().status == 'visible';
+      allow create: if isVerifiedUser()
+        && isValidId(commentId)
+        && isValidVideoComment(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().status == 'visible'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(commentId)
+        && isValidVideoComment(incoming())
+        && incoming().videoId == existing().videoId
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().authorId == request.auth.uid && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']))
+        );
+      allow delete: if isValidId(commentId) && (isAdmin() || (isVerifiedUser() && existing().authorId == request.auth.uid));
+    }
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "Video": {
+      "title": "Video",
+      "description": "An Islamic video published or hidden by the platform owner.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Video title"
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Reciter or scholar name"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["تلاوات مرئية", "نفحات إيمانية", "الصلاة على النبي ﷺ", "مقاطع مضافة"],
+          "description": "Video category"
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Video duration string"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200,
+          "description": "Brief description"
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1000,
+          "description": "YouTube or MP4 video URL"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["mp4", "youtube"],
+          "description": "Video source format"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "hidden"],
+          "description": "Visibility status controlled by the owner"
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^(https?://|/src/assets/images/|/api/posters/file/).*|^$",
+          "description": "Optional poster image URL or local asset path"
+        },
+        "patternVariant": {
+          "type": "number",
+          "description": "Geometric artwork variant index"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Owner UID"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "speaker",
+        "category",
+        "duration",
+        "description",
+        "videoUrl",
+        "sourceType",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoSubmission": {
+      "title": "VideoSubmission",
+      "description": "A video suggested by a visitor awaiting owner review before publication.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["تلاوات مرئية", "نفحات إيمانية", "الصلاة على النبي ﷺ", "مقاطع مضافة"]
+        },
+        "duration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "videoUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1000
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["mp4", "youtube"]
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^(https?://|/src/assets/images/|/api/posters/file/).*|^$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "submittedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "submitterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "speaker",
+        "category",
+        "duration",
+        "description",
+        "videoUrl",
+        "sourceType",
+        "status",
+        "submittedBy",
+        "submitterName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoControl": {
+      "title": "VideoControl",
+      "description": "Owner visibility and poster overrides for built-in curated videos.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["published", "hidden", "deleted"]
+        },
+        "thumbnail": {
+          "type": "string",
+          "maxLength": 1000,
+          "pattern": "^(https?://|/src/assets/images/|/api/posters/file/).*|^$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["status", "updatedBy", "updatedAt"]
+    },
+    "VideoComment": {
+      "title": "VideoComment",
+      "description": "A user comment on a video with owner moderation support.",
+      "type": "object",
+      "properties": {
+        "videoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target video identifier"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800,
+          "description": "Comment body text"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Comment author UID"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the comment author"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["visible", "hidden"],
+          "description": "Moderation visibility status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "videoId",
+        "text",
+        "authorId",
+        "authorName",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Owner-managed published and hidden Islamic videos."
+    },
+    "/video_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/VideoSubmission" },
+      "description": "Visitor-submitted video proposals awaiting owner approval."
+    },
+    "/video_controls/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoControl" },
+      "description": "Owner show/hide/delete state overrides for built-in curated videos."
+    },
+    "/video_comments/{commentId}": {
+      "schema": { "$ref": "#/entities/VideoComment" },
+      "description": "Verified visitor comments on videos with owner moderation."
+    }
+  }
+}
